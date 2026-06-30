@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "mustache": "2.2.1",
-    "netatmo": "git+http://github.com/floetenbaer/netatmo.git"
+    "node-fetch": "^2.6.7"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "keywords": [
     "node-red",
     "netatmo",

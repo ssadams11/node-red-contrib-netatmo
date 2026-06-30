@@ -14,6 +14,8 @@
  * limitations under the License.
  **/
 const mustache = require('mustache');
+const { refreshAccessToken, netatmoGet } = require('./netatmo-api');
+
 module.exports = function(RED)
 {
     "use strict";
@@ -22,7 +24,15 @@ module.exports = function(RED)
         RED.nodes.createNode(this,config);
         this.creds = RED.nodes.getNode(config.creds);
         var node = this;
-        this.on('input', function(msg) {
+        this.on('input', async function(msg, send, done) {
+            // send/done compatibility for node-red < 1.0
+            send = send || function () { node.send.apply(node, arguments) };
+            done = done || function (error) { node.error.call(node, error, msg) };
+
+            const clientSecret = this.creds.credentials.client_secret;
+            const clientId = this.creds.credentials.client_id;
+            const refreshToken = this.creds.credentials.refresh_token;
+
             config.lat_ne = config.lat_ne || '15';
             config.lon_ne = config.lon_ne || '20';
             config.lat_sw = config.lat_sw || '-15';
@@ -36,23 +46,23 @@ module.exports = function(RED)
             this.required_data = mustache.render(config.required_data, msg);
             this.filter = mustache.render(config.filter, msg);
 
-            const netatmo = require('netatmo');
+            // const netatmo = require('netatmo');
 
-            const auth = {
-                "client_id": this.creds.credentials.client_id,
-                "client_secret": this.creds.credentials.client_secret,
-                "username": this.creds.credentials.username, 
-                "password": this.creds.credentials.password
-            };
-            const api = new netatmo(auth);
+            // const auth = {
+            //     "client_id": this.creds.credentials.client_id,
+            //     "client_secret": this.creds.credentials.client_secret,
+            //     "username": this.creds.credentials.username, 
+            //     "password": this.creds.credentials.password
+            // };
+            // const api = new netatmo(auth);
             
-            api.on("error", function(error) {
-                node.error(error);
-            });
+            // api.on("error", function(error) {
+            //     node.error(error);
+            // });
 
-            api.on("warning", function(error) {
-                node.warn(error);
-            });                 
+            // api.on("warning", function(error) {
+            //     node.warn(error);
+            // });                 
             
             var options = {
                 lat_ne: config.lat_ne,
@@ -63,10 +73,21 @@ module.exports = function(RED)
                 filter: config.filter,
             };
 
-            api.getPublicData(options,function(err, data) {
+            // api.getPublicData(options,function(err, data) {
+            //     msg.payload = data;
+            //     node.send(msg);
+            // });
+
+            try {
+                const accessToken = await refreshAccessToken({ clientId, clientSecret, refreshToken });
+                const data = await netatmoGet(accessToken, 'getpublicdata', options);
                 msg.payload = data;
-                node.send(msg);
-            });
+                send(msg);
+                done();
+            } catch (e) {
+                done(e);
+            }
+
         });
     }
     RED.nodes.registerType("get public data",NetatmoGetPublicData);
