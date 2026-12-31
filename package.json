@@ -55,6 +55,11 @@
     "eslint-plugin-html": "^6.2.0",
     "eslint-plugin-import": "^2.25.4",
     "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^5.2.0"
+    "eslint-plugin-promise": "^5.2.0",
+    "v8-compile-cache": "file:overrides/v8-compile-cache"
+  },
+  "overrides": {
+    "domutils": "4.1.2",
+    "v8-compile-cache": "$v8-compile-cache"
   }
 }
